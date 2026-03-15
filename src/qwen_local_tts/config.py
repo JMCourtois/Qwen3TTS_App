@@ -34,6 +34,7 @@ class AppConfig:
     default_model: str = DEFAULT_MODEL_ID
     preferred_backend: str = "auto"
     preferred_dtype: str = "auto"
+    default_output_format: str = "mp3"
     model_cache_dir: str = "cache/models"
     voice_cache_dir: str = "cache/voices"
     reference_audio_dir: str = "assets/reference_audio"
@@ -53,6 +54,7 @@ class AppConfig:
             default_model=str(raw.get("default_model", DEFAULT_MODEL_ID)),
             preferred_backend=str(raw.get("preferred_backend", "auto")),
             preferred_dtype=str(raw.get("preferred_dtype", "auto")),
+            default_output_format=str(raw.get("default_output_format", "mp3")).lower(),
             model_cache_dir=str(raw.get("model_cache_dir", "cache/models")),
             voice_cache_dir=str(raw.get("voice_cache_dir", "cache/voices")),
             reference_audio_dir=str(raw.get("reference_audio_dir", "assets/reference_audio")),
@@ -150,6 +152,7 @@ def render_toml(config: AppConfig) -> str:
         f'default_model = "{_escape(data["default_model"])}"',
         f'preferred_backend = "{_escape(data["preferred_backend"])}"',
         f'preferred_dtype = "{_escape(data["preferred_dtype"])}"',
+        f'default_output_format = "{_escape(data["default_output_format"])}"',
         f'model_cache_dir = "{_escape(data["model_cache_dir"])}"',
         f'voice_cache_dir = "{_escape(data["voice_cache_dir"])}"',
         f'reference_audio_dir = "{_escape(data["reference_audio_dir"])}"',

@@ -1,8 +1,19 @@
 # Qwen Local TTS
 
-`qwen-local-tts` is a local-first Python CLI for macOS Apple Silicon that helps you turn a reference voice recording into a reusable local voice profile, then generate WAV files with Qwen3-TTS in that cloned voice.
+`qwen-local-tts` is a local-first Python CLI for macOS Apple Silicon that helps you turn a reference voice recording into a reusable local voice profile, then generate audio files with Qwen3-TTS in that cloned voice.
 
 It is designed for people who want a clean terminal workflow, predictable folders, and no paid API dependency. You point the tool at local audio and local text, and it stores everything in readable project folders so you can inspect, back up, or delete it yourself.
+
+For a simpler terminal-first walkthrough in Spanish, see [User_Guide.md](/Users/jean/Documents/Halfway/Coding/Github Projects/Qwen3TTS_App/User_Guide.md).
+
+Default output format:
+
+- MP3 by default
+- WAV supported when you explicitly use a `.wav` output path
+
+Reference audio input:
+
+- `.wav` and `.mp3` are both supported and recommended
 
 ## What it does not do
 
@@ -88,6 +99,17 @@ python -m pip install --upgrade pip
 pip install -e .
 ```
 
+Recommended system dependency for the default MP3 workflow:
+
+```bash
+brew install ffmpeg
+```
+
+Why:
+
+- reference audio conversion fallback uses `ffmpeg`
+- MP3 is the default output format in this project
+
 Optional local ASR support:
 
 ```bash
@@ -117,6 +139,13 @@ source .venv/bin/activate
 python -m pip install --upgrade pip
 pip install -e .
 qwen-local-tts init
+qwen-local-tts doctor
+```
+
+If `ffmpeg` is missing and you want the default MP3 export path to work reliably:
+
+```bash
+brew install ffmpeg
 qwen-local-tts doctor
 ```
 
@@ -159,7 +188,7 @@ Where files go:
 - Reference voice audio: `assets/reference_audio/`
 - Input text files: `inputs/text/`
 - Batch CSV files: `inputs/batch/`
-- Generated WAV files: `outputs/audio/`
+- Generated audio files (`.mp3` by default): `outputs/audio/`
 - Generation metadata JSON files: `outputs/metadata/`
 - Reusable voice prompt caches and voice profile metadata: `cache/voices/`
 - Pulled local models: `cache/models/`
@@ -173,7 +202,7 @@ Where files go:
 qwen-local-tts init
 qwen-local-tts voices add \
   --name "demo-voice" \
-  --audio assets/reference_audio/demo.wav \
+  --audio assets/reference_audio/demo.mp3 \
   --transcript "Hello, this is the reference audio for my voice profile."
 qwen-local-tts speak \
   --voice "demo-voice" \
@@ -191,7 +220,7 @@ qwen-local-tts voices add \
 qwen-local-tts speak \
   --voice "narrator" \
   --text "This output uses the cached voice clone prompt for the narrator profile." \
-  --out outputs/audio/narrator-sample.wav
+  --out outputs/audio/narrator-sample.mp3
 ```
 
 ### Text-file generation example
@@ -200,7 +229,7 @@ qwen-local-tts speak \
 qwen-local-tts speak \
   --voice "narrator" \
   --text-file inputs/text/article.txt \
-  --out outputs/audio/article.wav
+  --out outputs/audio/article.mp3
 ```
 
 ### Batch example
@@ -276,14 +305,14 @@ qwen-local-tts models set-default --model cache/models/Qwen-Qwen3-TTS-12Hz-0.6B-
 
 ### `voices add`
 
-Registers a local voice profile from a reference audio file.
+Registers a local voice profile from a reference audio file. `.wav` and `.mp3` are both supported.
 
 Recommended:
 
 ```bash
 qwen-local-tts voices add \
   --name "my-voice" \
-  --audio assets/reference_audio/my_voice.wav \
+  --audio assets/reference_audio/my_voice.mp3 \
   --transcript "Exact transcript of the reference recording."
 ```
 
@@ -301,7 +330,7 @@ Optional local ASR:
 ```bash
 qwen-local-tts voices add \
   --name "my-voice" \
-  --audio assets/reference_audio/my_voice.wav \
+  --audio assets/reference_audio/my_voice.mp3 \
   --auto-transcribe
 ```
 
@@ -310,7 +339,7 @@ Degraded fallback:
 ```bash
 qwen-local-tts voices add \
   --name "my-voice" \
-  --audio assets/reference_audio/my_voice.wav \
+  --audio assets/reference_audio/my_voice.mp3 \
   --allow-degraded
 ```
 
@@ -341,7 +370,7 @@ qwen-local-tts voices remove --name "my-voice" --keep-audio
 
 ### `speak`
 
-Generates one WAV file from direct text or a text file.
+Generates one audio file from direct text or a text file. Default output is `.mp3`. If you pass `--out something.wav`, the CLI writes WAV instead.
 
 Direct text:
 
@@ -357,7 +386,7 @@ Text file:
 qwen-local-tts speak \
   --voice "my-voice" \
   --text-file inputs/text/my_text.txt \
-  --out outputs/audio/my_text.wav
+  --out outputs/audio/my_text.mp3
 ```
 
 Override the model for one run:
@@ -371,7 +400,7 @@ qwen-local-tts speak \
 
 ### `preview`
 
-Quick single-file generation into `outputs/audio/preview/`.
+Quick single-file generation into `outputs/audio/preview/`. Preview files are MP3 by default.
 
 ```bash
 qwen-local-tts preview \
@@ -381,7 +410,7 @@ qwen-local-tts preview \
 
 ### `batch`
 
-Generates multiple WAV files from a CSV. The CSV must contain a `text` column. Optional columns: `filename`, `language`.
+Generates multiple audio files from a CSV. The CSV must contain a `text` column. Optional columns: `filename`, `language`. Batch filenames default to `.mp3`, but you can include a `.wav` filename explicitly in the CSV when needed.
 
 ```bash
 qwen-local-tts batch \
@@ -488,7 +517,20 @@ Fix:
 
 - Double-check the file path.
 - Put reference audio in `assets/reference_audio/` if you want the simplest path convention.
+- Use `.wav` or `.mp3` for the smoothest reference-audio workflow.
 - Install `ffmpeg` if your source format needs fallback conversion.
+
+### MP3 output does not work
+
+Symptoms:
+
+- `speak` or `batch` fails while writing an `.mp3`
+
+Fix:
+
+- Install `ffmpeg`, because MP3 is the default export format for this project.
+- Re-run `qwen-local-tts doctor`.
+- If you need a temporary workaround, write to a `.wav` file explicitly with `--out outputs/audio/example.wav`.
 
 ### Transcript issues
 
@@ -511,7 +553,7 @@ Symptoms:
 
 Fix:
 
-- The CLI prints the output WAV path and metadata JSON path at the end of each run.
+- The CLI prints the output audio path and metadata JSON path at the end of each run.
 - Default audio output folder: `outputs/audio/`
 - Default metadata folder: `outputs/metadata/`
 
@@ -553,7 +595,7 @@ Key modules:
 - `src/qwen_local_tts/doctor.py`: environment diagnostics
 - `src/qwen_local_tts/model_manager.py`: recommended model catalog and pull logic
 - `src/qwen_local_tts/voice_store.py`: filesystem-backed voice profile storage
-- `src/qwen_local_tts/audio_utils.py`: audio validation and WAV preparation
+- `src/qwen_local_tts/audio_utils.py`: audio validation, internal WAV normalization, and final MP3/WAV writing
 - `src/qwen_local_tts/asr.py`: optional local ASR wrapper
 - `src/qwen_local_tts/synth.py`: Qwen3-TTS model loading, prompt caching, and generation
 

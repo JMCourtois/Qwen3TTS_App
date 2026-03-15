@@ -41,7 +41,7 @@ def run_doctor(project_paths: ProjectPaths, config: AppConfig) -> DoctorReport:
     checks.append(_check_virtualenv())
     checks.extend(_check_imports())
     checks.extend(_check_runtime(config))
-    checks.extend(_check_optional_tools())
+    checks.extend(_check_optional_tools(config))
     checks.extend(_check_directories(project_paths, config))
     checks.append(_check_disk_space(project_paths.root))
     return DoctorReport(checks=checks)
@@ -157,15 +157,19 @@ def _check_runtime(config: AppConfig) -> list[DoctorCheck]:
     return checks
 
 
-def _check_optional_tools() -> list[DoctorCheck]:
+def _check_optional_tools(config: AppConfig) -> list[DoctorCheck]:
     checks: list[DoctorCheck] = []
     for command, label in [("ffmpeg", "ffmpeg"), ("sox", "sox")]:
         path = shutil.which(command)
         if path:
             checks.append(DoctorCheck(label, "ok", f"Found at {path}", "No action needed."))
         else:
-            fix = f"Install `{command}` if you need extra audio conversion support."
-            checks.append(DoctorCheck(label, "warn", "Not found on PATH.", fix))
+            if command == "ffmpeg" and config.default_output_format == "mp3":
+                fix = "Install `ffmpeg` because MP3 export is the default output format in this project."
+                checks.append(DoctorCheck(label, "error", "Not found on PATH.", fix))
+            else:
+                fix = f"Install `{command}` if you need extra audio conversion support."
+                checks.append(DoctorCheck(label, "warn", "Not found on PATH.", fix))
     return checks
 
 

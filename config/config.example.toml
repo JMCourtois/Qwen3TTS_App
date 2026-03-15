@@ -4,6 +4,7 @@
 default_model = "Qwen/Qwen3-TTS-12Hz-0.6B-Base"
 preferred_backend = "auto"
 preferred_dtype = "auto"
+default_output_format = "mp3"
 model_cache_dir = "cache/models"
 voice_cache_dir = "cache/voices"
 reference_audio_dir = "assets/reference_audio"

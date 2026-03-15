@@ -98,6 +98,7 @@ def _init_command(context: CLIContext) -> None:
                     f"Batch CSV files: {display_path(context.config.batch_input_path(context.project_paths.root), context.project_paths.root)}",
                     f"Generated audio: {display_path(context.config.audio_output_path(context.project_paths.root), context.project_paths.root)}",
                     f"Metadata JSON: {display_path(context.config.metadata_output_path(context.project_paths.root), context.project_paths.root)}",
+                    f"Default output format: {context.config.default_output_format}",
                 ]
             ),
             title="Recommended Working Paths",
@@ -223,7 +224,11 @@ def _models_pull(context: CLIContext, model: str, destination: Path | None, set_
 def voices_add(
     ctx: typer.Context,
     name: str = typer.Option(..., "--name", help="Human-friendly name for the reusable voice profile."),
-    audio: Path = typer.Option(..., "--audio", help="Reference audio file to register for cloning."),
+    audio: Path = typer.Option(
+        ...,
+        "--audio",
+        help="Reference audio file to register for cloning. `.wav` and `.mp3` are the recommended formats.",
+    ),
     transcript: str | None = typer.Option(None, "--transcript", help="Exact transcript for the reference audio."),
     transcript_file: Path | None = typer.Option(
         None,
@@ -450,7 +455,7 @@ def speak_command(
     out: Path | None = typer.Option(
         None,
         "--out",
-        help="Output WAV path. Defaults to outputs/audio/<generated-name>.wav.",
+        help="Output audio path. Defaults to outputs/audio/<generated-name>.mp3. Use `.wav` or `.mp3`.",
         dir_okay=False,
         file_okay=True,
     ),
@@ -499,7 +504,7 @@ def preview_command(
 
 def _preview_command(context: CLIContext, voice: str, text: str, language: str | None) -> None:
     preview_dir = context.config.audio_output_path(context.project_paths.root) / "preview"
-    output_path = preview_dir / f"{suggested_output_stem(voice, prefix='preview')}.wav"
+    output_path = preview_dir / f"{suggested_output_stem(voice, prefix='preview')}.{context.config.default_output_format}"
     synth = Synthesizer(context.project_paths, context.config)
     with console.status("Generating preview audio..."):
         result = synth.synthesize_to_file(
@@ -520,7 +525,7 @@ def batch_command(
     output_dir: Path | None = typer.Option(
         None,
         "--output-dir",
-        help="Directory for generated WAV files. Defaults to outputs/audio/<timestamp>/.",
+        help="Directory for generated audio files. Default filenames use `.mp3` unless you include `.wav` in the CSV filename column.",
         dir_okay=True,
         file_okay=False,
     ),
@@ -565,7 +570,7 @@ def _batch_command(
         progress.update(task_id, completed=1)
 
     table = Table(title="Batch Complete", header_style="bold cyan")
-    table.add_column("Output WAV")
+    table.add_column("Output Audio")
     table.add_column("Metadata JSON")
     for result in results:
         table.add_row(
@@ -616,7 +621,7 @@ def _print_synthesis_result(context: CLIContext, result) -> None:
             border_style="green",
         )
     )
-    print_success("Speech generation finished. You can play the WAV file directly from the output path above.")
+    print_success("Speech generation finished. You can play the generated audio file directly from the output path above.")
 
 
 def _resolve_text_input(text: str | None, text_file: Path | None, root: Path) -> tuple[str, str]:

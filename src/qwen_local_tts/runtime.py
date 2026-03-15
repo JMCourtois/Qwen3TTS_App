@@ -42,33 +42,54 @@ def detect_runtime(preferred_backend: str = "auto", preferred_dtype: str = "auto
     if preferred_backend not in {"auto", "mps", "cpu"}:
         preferred_backend = "auto"
 
-    if preferred_backend != "cpu" and is_apple_silicon() and mps_built and mps_available:
-        smoke_ok, smoke_reason = _mps_smoke_test(torch)
-        if smoke_ok:
-            return RuntimeInfo(
-                backend="mps",
-                device="mps",
-                dtype_name=_choose_dtype_name("mps", preferred_dtype),
-                torch_dtype=_resolve_torch_dtype(torch, _choose_dtype_name("mps", preferred_dtype)),
-                reason="Using Apple Silicon MPS backend after a successful smoke test.",
-                platform_summary=platform_summary,
-                torch_version=getattr(torch, "__version__", None),
-                mps_built=mps_built,
-                mps_available=mps_available,
-                mps_smoke_test_ok=True,
-            )
+    # Force CPU by default on Apple Silicon when backend selection is automatic.
+    # The MPS smoke test can pass while real inference still fails later with:
+    # "Placeholder storage has not been allocated on MPS device!"
+    if is_apple_silicon() and preferred_backend == "auto":
         return _cpu_fallback(
             torch=torch,
             platform_summary=platform_summary,
-            reason=f"MPS was detected but failed the smoke test: {smoke_reason}",
+            reason="Apple Silicon detected: forcing CPU by default because MPS inference is unstable for this project on this machine.",
+            mps_built=mps_built,
+            mps_available=mps_available,
+            preferred_dtype=preferred_dtype,
+        )
+
+    if preferred_backend == "mps":
+        if is_apple_silicon() and mps_built and mps_available:
+            smoke_ok, smoke_reason = _mps_smoke_test(torch)
+            if smoke_ok:
+                return RuntimeInfo(
+                    backend="mps",
+                    device="mps",
+                    dtype_name=_choose_dtype_name("mps", preferred_dtype),
+                    torch_dtype=_resolve_torch_dtype(torch, _choose_dtype_name("mps", preferred_dtype)),
+                    reason="Using Apple Silicon MPS backend after a successful smoke test.",
+                    platform_summary=platform_summary,
+                    torch_version=getattr(torch, "__version__", None),
+                    mps_built=mps_built,
+                    mps_available=mps_available,
+                    mps_smoke_test_ok=True,
+                )
+            return _cpu_fallback(
+                torch=torch,
+                platform_summary=platform_summary,
+                reason=f"MPS was explicitly requested but failed the smoke test: {smoke_reason}",
+                mps_built=mps_built,
+                mps_available=mps_available,
+                preferred_dtype=preferred_dtype,
+            )
+
+        return _cpu_fallback(
+            torch=torch,
+            platform_summary=platform_summary,
+            reason="MPS was explicitly requested but is unavailable, so CPU will be used.",
             mps_built=mps_built,
             mps_available=mps_available,
             preferred_dtype=preferred_dtype,
         )
 
     fallback_reason = "MPS was not requested or is unavailable, so CPU will be used."
-    if preferred_backend == "mps" and not mps_available:
-        fallback_reason = "MPS was requested but is unavailable, so CPU will be used."
     return _cpu_fallback(
         torch=torch,
         platform_summary=platform_summary,

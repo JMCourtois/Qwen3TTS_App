@@ -7,9 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Sequence
 
-import soundfile as sf
-
-from .audio_utils import write_json
+from .audio_utils import resolve_output_audio_path, write_json, write_output_audio
 from .config import AppConfig
 from .errors import DependencyError, ModelError, SynthesisError, VoiceProfileError
 from .model_manager import ModelManager
@@ -79,10 +77,13 @@ class Synthesizer:
             model_spec=model_spec,
             force_rebuild=force_prompt_rebuild,
         )
-        final_output = output_path or self.config.audio_output_path(self.project_paths.root) / (
-            suggested_output_stem(voice_name) + ".wav"
+        final_output = resolve_output_audio_path(
+            output_path,
+            default_directory=self.config.audio_output_path(self.project_paths.root),
+            default_stem=suggested_output_stem(voice_name),
+            default_extension=self.config.default_output_format,
+            root=self.project_paths.root,
         )
-        final_output = resolve_path(final_output, self.project_paths.root)
         ensure_parent(final_output)
 
         language_value = normalize_language(language or profile.language)
@@ -99,7 +100,7 @@ class Synthesizer:
         if not audio_items:
             raise SynthesisError("The model returned no audio data.")
 
-        sf.write(str(final_output), _to_numpy_like(audio_items[0]), sample_rate)
+        write_output_audio(final_output, _to_numpy_like(audio_items[0]), sample_rate)
         run_id = timestamp_slug()
         metadata_path = self._metadata_path(final_output, run_id)
         write_json(
@@ -174,8 +175,14 @@ class Synthesizer:
         results: list[SynthesisResult] = []
         for row, audio_data, language_value in zip(rows, audio_items, languages, strict=False):
             stem = row.filename or f"{row.row_number:03d}-{safe_slug(profile.name)}"
-            output_path = output_dir / f"{safe_slug(stem)}.wav"
-            sf.write(str(output_path), _to_numpy_like(audio_data), sample_rate)
+            output_path = resolve_output_audio_path(
+                output_dir / stem,
+                default_directory=output_dir,
+                default_stem=safe_slug(stem),
+                default_extension=self.config.default_output_format,
+                root=self.project_paths.root,
+            )
+            write_output_audio(output_path, _to_numpy_like(audio_data), sample_rate)
             run_id = f"{timestamp_slug()}-{row.row_number:03d}"
             metadata_path = self._metadata_path(output_path, run_id)
             write_json(

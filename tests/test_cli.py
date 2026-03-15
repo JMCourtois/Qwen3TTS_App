@@ -19,6 +19,7 @@ def test_init_command_creates_expected_files(tmp_path: Path) -> None:
     assert (tmp_path / "config" / "config.toml").exists()
     assert (tmp_path / "outputs" / "audio").exists()
     assert "Initialization Summary" in result.stdout
+    assert "Generated audio: outputs/audio" in result.stdout
 
 
 def test_config_path_command(tmp_path: Path) -> None:
@@ -73,3 +74,11 @@ def test_speak_requires_exactly_one_text_source(tmp_path: Path) -> None:
 
     assert result.exit_code == 1
     assert "Use either `--text` or `--text-file`." in result.stdout
+
+
+def test_speak_help_mentions_mp3_default_output() -> None:
+    result = runner.invoke(app, ["speak", "--help"])
+
+    assert result.exit_code == 0
+    assert "outputs/audio/<generated-name>.mp3" in result.stdout
+    assert "`.wav` or `.mp3`" in result.stdout
