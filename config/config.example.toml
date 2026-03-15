@@ -1,0 +1,25 @@
+# Example configuration for qwen-local-tts.
+# Paths may be relative to the project root or absolute.
+
+default_model = "Qwen/Qwen3-TTS-12Hz-0.6B-Base"
+preferred_backend = "auto"
+preferred_dtype = "auto"
+model_cache_dir = "cache/models"
+voice_cache_dir = "cache/voices"
+reference_audio_dir = "assets/reference_audio"
+text_input_dir = "inputs/text"
+batch_input_dir = "inputs/batch"
+audio_output_dir = "outputs/audio"
+metadata_output_dir = "outputs/metadata"
+logs_dir = "logs"
+
+[asr]
+enabled = false
+model_size = "small"
+device = "cpu"
+compute_type = "int8"
+
+[logging]
+level = "INFO"
+log_to_file = true
+file_name = "qwen_local_tts.log"
